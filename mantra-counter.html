@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japa Mala Counter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Noto+Serif+Devanagari:wght@400;600&display=swap');
+  :root { --saffron:#FF6B1A; --gold:#D4A017; --deep-red:#8B1A1A; --cream:#FFF8E7; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    min-height:100vh;
+    background:radial-gradient(ellipse at top,#2D0A00 0%,#1A0500 40%,#0D0200 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:'Cinzel',serif; overflow:hidden;
+  }
+  .mandala-bg {
+    position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:700px; height:700px; opacity:0.06;
+    animation:mspin 60s linear infinite; pointer-events:none;
+  }
+  @keyframes mspin { from{transform:translate(-50%,-50%) rotate(0deg)} to{transform:translate(-50%,-50%) rotate(360deg)} }
+  .particle {
+    position:fixed; width:3px; height:3px; background:var(--gold);
+    border-radius:50%; pointer-events:none; opacity:0; animation:fup linear infinite;
+  }
+  @keyframes fup { 0%{transform:translateY(100vh);opacity:0} 10%{opacity:.7} 90%{opacity:.3} 100%{transform:translateY(-100px);opacity:0} }
+  .container { display:flex; flex-direction:column; align-items:center; gap:20px; z-index:10; padding:20px; }
+  .om-header {
+    font-size:68px; color:var(--gold); line-height:1;
+    text-shadow:0 0 30px rgba(212,160,23,.8),0 0 60px rgba(255,107,26,.4);
+    animation:pglow 3s ease-in-out infinite;
+  }
+  @keyframes pglow {
+    0%,100%{text-shadow:0 0 30px rgba(212,160,23,.8),0 0 60px rgba(255,107,26,.4)}
+    50%{text-shadow:0 0 50px rgba(212,160,23,1),0 0 100px rgba(255,107,26,.8)}
+  }
+  .title { font-size:20px; color:var(--cream); letter-spacing:6px; margin-top:4px; text-align:center; }
+  .subtitle { font-size:15px; color:var(--saffron); letter-spacing:2px; margin-top:4px; font-family:'Noto Serif Devanagari',serif; text-align:center; }
+  .counter-display {
+    width:150px; height:150px; border-radius:50%;
+    border:1px solid rgba(212,160,23,.35);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse,rgba(212,160,23,.08) 0%,rgba(0,0,0,.3) 100%);
+    box-shadow:0 0 40px rgba(212,160,23,.15),inset 0 0 30px rgba(0,0,0,.5);
+    position:relative;
+  }
+  .counter-display::before { content:''; position:absolute; inset:-8px; border-radius:50%; border:1px solid rgba(212,160,23,.12); }
+  .counter-display::after  { content:''; position:absolute; inset:-16px; border-radius:50%; border:1px solid rgba(212,160,23,.06); }
+  .count-num { font-size:60px; font-weight:900; color:var(--gold); line-height:1; text-shadow:0 0 20px rgba(212,160,23,.6); transition:transform .08s; }
+  .count-num.bump { transform:scale(1.18); }
+  .count-lbl { font-size:9px; letter-spacing:3px; color:var(--saffron); text-transform:uppercase; margin-top:3px; }
+  .milestones { display:flex; gap:14px; }
+  .ms { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .ms-ring {
+    width:44px; height:44px; border-radius:50%;
+    border:2px solid rgba(212,160,23,.2);
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; color:rgba(212,160,23,.35); font-weight:700; transition:all .4s;
+  }
+  .ms.reached .ms-ring { border-color:var(--gold); color:var(--gold); background:rgba(212,160,23,.1); box-shadow:0 0 18px rgba(212,160,23,.45); animation:mspop .5s ease; }
+  @keyframes mspop { 0%{transform:scale(1)} 50%{transform:scale(1.3)} 100%{transform:scale(1)} }
+  .ms-dot { width:4px; height:4px; border-radius:50%; background:rgba(212,160,23,.2); transition:background .4s; }
+  .ms.reached .ms-dot { background:var(--gold); box-shadow:0 0 5px var(--gold); }
+  .ms-lbl { font-size:7px; letter-spacing:1px; color:rgba(255,248,231,.35); text-transform:uppercase; transition:color .4s; text-align:center; }
+  .ms.reached .ms-lbl { color:var(--saffron); }
+  .japa-btn {
+    width:115px; height:115px; border-radius:50%; border:none; cursor:pointer; position:relative;
+    background:radial-gradient(circle at 35% 35%,#FFB347,#FF6B1A 50%,#CC3300 100%);
+    box-shadow:0 8px 30px rgba(255,107,26,.5),0 0 60px rgba(255,107,26,.2),inset 0 2px 8px rgba(255,220,150,.4),inset 0 -4px 12px rgba(100,20,0,.4);
+    transition:transform .07s,box-shadow .07s; outline:none;
+    -webkit-tap-highlight-color:transparent; user-select:none;
+  }
+  .japa-btn::before { content:''; position:absolute; inset:-6px; border-radius:50%; border:1.5px solid rgba(212,160,23,.5); animation:rbd 8s linear infinite; }
+  .japa-btn::after  { content:''; position:absolute; inset:-13px; border-radius:50%; border:1px dashed rgba(212,160,23,.22); animation:rbd 16s linear infinite reverse; }
+  @keyframes rbd { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .japa-btn.pressed {
+    transform:scale(0.92);
+    box-shadow:0 3px 14px rgba(255,107,26,.4),0 0 25px rgba(255,107,26,.15),inset 0 2px 4px rgba(255,220,150,.2),inset 0 -2px 6px rgba(100,20,0,.6);
+  }
+  .btn-inner { width:100%; height:100%; border-radius:50%; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+  .btn-om  { font-size:48px; color:var(--cream); text-shadow:0 2px 8px rgba(0,0,0,.5); line-height:1; margin-top:10px; }
+  .ripple { position:fixed; border-radius:50%; border:2px solid rgba(212,160,23,.7); pointer-events:none; animation:ripout .7s ease-out forwards; z-index:50; }
+  @keyframes ripout { 0%{width:0;height:0;opacity:1;transform:translate(-50%,-50%) scale(0)} 100%{width:180px;height:180px;opacity:0;transform:translate(-50%,-50%) scale(1)} }
+
+  /* Om flash — ONLY at milestones */
+  .om-flash { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; opacity:0; z-index:200; background:radial-gradient(ellipse,rgba(212,160,23,.12) 0%,transparent 70%); }
+  .om-flash.show { animation:fshow 3s ease-out forwards; }
+  @keyframes fshow { 0%{opacity:0} 10%{opacity:1} 70%{opacity:1} 100%{opacity:0} }
+  .om-flash-sym { font-size:120px; color:var(--gold); line-height:1; text-shadow:0 0 60px rgba(212,160,23,1),0 0 120px rgba(255,107,26,.8); animation:symani 3s ease-out forwards; }
+  @keyframes symani { 0%{transform:scale(.3);opacity:0} 15%{transform:scale(1.2);opacity:1} 30%{transform:scale(.95)} 70%{transform:scale(1);opacity:1} 100%{transform:scale(1.3);opacity:0} }
+  .om-flash-lbl { font-size:16px; letter-spacing:5px; color:var(--saffron); text-transform:uppercase; margin-top:14px; font-family:'Cinzel',serif; text-shadow:0 0 20px rgba(255,107,26,.8); animation:symani 3s ease-out forwards; }
+
+  .progress-wrap { width:270px; }
+  .progress-lbl { display:flex; justify-content:space-between; font-size:9px; letter-spacing:2px; color:rgba(255,248,231,.35); text-transform:uppercase; margin-bottom:5px; }
+  .progress-track { height:4px; background:rgba(212,160,23,.1); border-radius:2px; overflow:hidden; }
+  .progress-fill { height:100%; background:linear-gradient(90deg,var(--deep-red),var(--saffron),var(--gold)); border-radius:2px; transition:width .25s ease; box-shadow:0 0 8px rgba(212,160,23,.5); width:0%; }
+  .beads { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; max-width:290px; }
+  .bead { width:10px; height:10px; border-radius:50%; background:rgba(212,160,23,.1); border:1px solid rgba(212,160,23,.18); transition:all .2s; }
+  .bead.lit { background:radial-gradient(circle at 35% 35%,#FFD700,#D4A017); border-color:var(--gold); box-shadow:0 0 5px rgba(212,160,23,.6); }
+  .total-display { font-size:10px; letter-spacing:2px; color:rgba(255,248,231,.28); text-transform:uppercase; }
+  .total-display span { color:rgba(212,160,23,.5); font-size:13px; }
+  .reset-btn { background:transparent; border:1px solid rgba(212,160,23,.28); color:rgba(212,160,23,.45); padding:7px 22px; font-family:'Cinzel',serif; font-size:9px; letter-spacing:3px; text-transform:uppercase; border-radius:30px; cursor:pointer; transition:all .3s; }
+  .reset-btn:hover { border-color:var(--gold); color:var(--gold); box-shadow:0 0 10px rgba(212,160,23,.2); }
+</style>
+</head>
+<body>
+
+<svg class="mandala-bg" viewBox="0 0 400 400" fill="none">
+  <circle cx="200" cy="200" r="190" stroke="#D4A017" stroke-width="0.5"/>
+  <circle cx="200" cy="200" r="160" stroke="#D4A017" stroke-width="0.5"/>
+  <circle cx="200" cy="200" r="130" stroke="#D4A017" stroke-width="0.5"/>
+  <circle cx="200" cy="200" r="100" stroke="#D4A017" stroke-width="0.5"/>
+  <circle cx="200" cy="200" r="70"  stroke="#D4A017" stroke-width="0.5"/>
+  <circle cx="200" cy="200" r="40"  stroke="#D4A017" stroke-width="0.5"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(30 200 200)"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(60 200 200)"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(90 200 200)"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(120 200 200)"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(150 200 200)"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(180 200 200)"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(210 200 200)"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(240 200 200)"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(270 200 200)"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(300 200 200)"/>
+  <ellipse cx="200" cy="70" rx="10" ry="30" fill="#D4A017" opacity="0.4" transform="rotate(330 200 200)"/>
+  <line x1="10"  y1="200" x2="390" y2="200" stroke="#D4A017" stroke-width="0.3"/>
+  <line x1="200" y1="10"  x2="200" y2="390" stroke="#D4A017" stroke-width="0.3"/>
+  <line x1="55"  y1="55"  x2="345" y2="345" stroke="#D4A017" stroke-width="0.3"/>
+  <line x1="345" y1="55"  x2="55"  y2="345" stroke="#D4A017" stroke-width="0.3"/>
+  <line x1="10"  y1="130" x2="390" y2="270" stroke="#D4A017" stroke-width="0.3"/>
+  <line x1="10"  y1="270" x2="390" y2="130" stroke="#D4A017" stroke-width="0.3"/>
+  <line x1="130" y1="10"  x2="270" y2="390" stroke="#D4A017" stroke-width="0.3"/>
+  <line x1="270" y1="10"  x2="130" y2="390" stroke="#D4A017" stroke-width="0.3"/>
+</svg>
+
+<div id="particles"></div>
+
+<div class="om-flash" id="omFlash">
+  <div class="om-flash-sym">ॐ</div>
+  <div class="om-flash-lbl" id="omFlashLbl"></div>
+</div>
+
+<div class="container">
+  <div>
+    <div class="title">Japa Mala</div>
+    <div class="subtitle">मंत्र जप काउंटर</div>
+  </div>
+
+  <div class="counter-display">
+    <div class="count-num" id="countNum">0</div>
+    <div class="count-lbl">Mantras</div>
+  </div>
+
+  <div class="milestones">
+    <div class="ms" id="m11">  <div class="ms-ring">11</div>  <div class="ms-dot"></div><div class="ms-lbl">Ekadash</div></div>
+    <div class="ms" id="m21">  <div class="ms-ring">21</div>  <div class="ms-dot"></div><div class="ms-lbl">Ekavimshat</div></div>
+    <div class="ms" id="m54">  <div class="ms-ring">54</div>  <div class="ms-dot"></div><div class="ms-lbl">Ardha Mala</div></div>
+    <div class="ms" id="m108"> <div class="ms-ring">108</div> <div class="ms-dot"></div><div class="ms-lbl">Purna Mala</div></div>
+  </div>
+
+  <button class="japa-btn" id="japaBtn">
+    <div class="btn-inner">
+      <span class="btn-om">ॐ</span>
+    </div>
+  </button>
+
+  <div class="progress-wrap">
+    <div class="progress-lbl"><span id="pFrom">0</span><span id="pTarget">Next: 11</span></div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="beads" id="beads"></div>
+  <div class="total-display">Total Malas: <span id="totalMalas">0</span></div>
+  <button class="reset-btn" onclick="resetMala()">Reset Mala</button>
+</div>
+
+<script>
+  let count = 0, totalMalas = 0;
+  const MILESTONES = [11, 21, 54, 108];
+  const LABELS = { 11:'Ekadash · 11', 21:'Ekavimshat · 21', 54:'Ardha Mala · 54', 108:'Purna Mala · 108' };
+  const reached = new Set();
+  let audioCtx = null;
+
+  function getCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+
+  // OM sound — ~1.5 sec, ONLY plays at milestones (11, 21, 54, 108)
+  function playOm() {
+    const ac = getCtx();
+    const t  = ac.currentTime;
+    const dur = 1.5;
+
+    // Sacred OM frequencies (136.1 Hz = OM frequency)
+    [136.1, 272.2, 408.3].forEach((f, i) => {
+      const osc = ac.createOscillator();
+      const g   = ac.createGain();
+      osc.connect(g); g.connect(ac.destination);
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      const vol = 0.28 / (i + 1);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.15);
+      g.gain.setValueAtTime(vol, t + dur * 0.55);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.start(t); osc.stop(t + dur);
+    });
+
+
+  }
+
+  function buildBeads() {
+    const w = document.getElementById('beads');
+    w.innerHTML = '';
+    for (let i = 0; i < 108; i++) {
+      const b = document.createElement('div');
+      b.className = 'bead' + (i < count ? ' lit' : '');
+      b.id = 'b' + i;
+      w.appendChild(b);
+    }
+  }
+
+  function bump() {
+    const el = document.getElementById('countNum');
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 110);
+  }
+
+  function addRipple() {
+    const r   = document.getElementById('japaBtn').getBoundingClientRect();
+    const rip = document.createElement('div');
+    rip.className = 'ripple';
+    rip.style.left = (r.left + r.width / 2) + 'px';
+    rip.style.top  = (r.top  + r.height / 2) + 'px';
+    document.body.appendChild(rip);
+    setTimeout(() => rip.remove(), 700);
+  }
+
+  function showFlash(label) {
+    const el = document.getElementById('omFlash');
+    document.getElementById('omFlashLbl').textContent = label;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 3100);
+  }
+
+  function updateProgress() {
+    const next = MILESTONES.find(m => count < m) || 108;
+    const prev = [...MILESTONES].reverse().find(m => m <= count) || 0;
+    const pct  = count >= 108 ? 100 : Math.min(((count - prev) / (next - prev)) * 100, 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('pFrom').textContent   = prev;
+    document.getElementById('pTarget').textContent = count >= 108 ? '🙏 Purna Mala!' : 'Next: ' + next;
+  }
+
+  function handleClick() {
+    if (count >= 108) return;
+    count++;
+    document.getElementById('countNum').textContent = count;
+    const bead = document.getElementById('b' + (count - 1));
+    if (bead) bead.classList.add('lit');
+    bump();
+    addRipple();
+    MILESTONES.forEach(m => { if (count >= m) document.getElementById('m' + m).classList.add('reached'); });
+    updateProgress();
+
+    // Sound ONLY at milestone completions — nowhere else
+    if (MILESTONES.includes(count) && !reached.has(count)) {
+      reached.add(count);
+      playOm();
+      showFlash(LABELS[count]);
+      if (count === 108) { totalMalas++; document.getElementById('totalMalas').textContent = totalMalas; }
+    }
+  }
+
+  function resetMala() {
+    count = 0;
+    reached.clear();
+    document.getElementById('countNum').textContent = '0';
+    MILESTONES.forEach(m => document.getElementById('m' + m).classList.remove('reached'));
+    buildBeads();
+    updateProgress();
+  }
+
+  const btn = document.getElementById('japaBtn');
+  btn.addEventListener('click', handleClick);
+  btn.addEventListener('pointerdown',  () => btn.classList.add('pressed'));
+  btn.addEventListener('pointerup',    () => btn.classList.remove('pressed'));
+  btn.addEventListener('pointerleave', () => btn.classList.remove('pressed'));
+  document.addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); handleClick(); } });
+
+  // Particles
+  const pw = document.getElementById('particles');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = (9 + Math.random() * 12) + 's';
+    p.style.animationDelay    = (Math.random() * 12) + 's';
+    pw.appendChild(p);
+  }
+
+  buildBeads();
+  updateProgress();
+</script>
+</body>
+</html>
